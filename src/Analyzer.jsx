@@ -28,11 +28,11 @@ const FINANCIAL_CRITERIA_STOCK = [
 function ScoreBadge({ value }) {
   if (!value) return <span className="badge gray">—</span>;
   const v = value.toLowerCase();
-  if (["aligné", "positif", "complet", "solide", "ok", "physique", "éligible", "oui", "faible", "n/a"].some(x => v.includes(x)))
+  if (v === "aligné" || ["positif", "complet", "solide", "ok", "physique", "éligible", "oui", "faible", "n/a", "croissance", "excellente", "excellent"].some(x => v.includes(x)))
     return <span className="badge green">{value}</span>;
   if (["partiel", "moyen", "élevé", "synthétique", "mixte", "limité"].some(x => v.includes(x)))
     return <span className="badge amber">{value}</span>;
-  if (["non aligné", "problématique", "absent", "non", "fort", "négatif"].some(x => v.includes(x)))
+  if (["non aligné", "problématique", "absent", "négatif"].some(x => v.includes(x)) || v === "non")
     return <span className="badge red">{value}</span>;
   return <span className="badge gray">{value}</span>;
 }
@@ -101,6 +101,26 @@ ${isETF ? `    "ter": { "status": "string", "detail": "ex: 0.18% — faible" },
   },
   "synthese": "Paragraphe de 4-6 phrases. Analyse directe : alignement éthique réel, solidité financière, risques principaux, verdict pour un investisseur éthique français avec horizon 20 ans.",
   "risques": ["risque 1 concis", "risque 2 concis", "risque 3 concis"],
+  "alternatives": [
+    {
+      "name": "Nom de l'alternative",
+      "ticker": "TICKER",
+      "raison": "En 1-2 phrases : pourquoi cette alternative est plus vertueuse et comparable financièrement",
+      "score_ethique_estime": 7.5
+    },
+    {
+      "name": "Deuxième alternative",
+      "ticker": "TICKER2",
+      "raison": "Explication courte",
+      "score_ethique_estime": 8.0
+    },
+    {
+      "name": "Troisième alternative",
+      "ticker": "TICKER3",
+      "raison": "Explication courte",
+      "score_ethique_estime": 7.2
+    }
+  ],
   "sources": [
     { "label": "Sustainalytics", "url": "https://www.sustainalytics.com/esg-ratings" },
     { "label": "InfluenceMap", "url": "https://influencemap.org" },
@@ -110,15 +130,21 @@ ${isETF ? `    "ter": { "status": "string", "detail": "ex: 0.18% — faible" },
   ]
 }
 
-Sois précis, factuel, et signale clairement quand une donnée est une estimation. Adapte les sources à l'actif analysé.`;
+Les alternatives doivent être dans le même univers (action→action, ETF→ETF), accessibles depuis un PEA ou CTO français, et genuinement plus alignées sur : pas de fossiles, pas d'armement, pas d'élevage industriel, pas de lobbying négatif. Sois précis, factuel, signale les estimations.`;
 
     try {
-      const response = await fetch("/api/analyze", {
+      const apiKey = import.meta.env.VITE_ANTHROPIC_API_KEY;
+      const response = await fetch("https://api.anthropic.com/v1/messages", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "x-api-key": apiKey,
+          "anthropic-version": "2023-06-01",
+          "anthropic-dangerous-direct-browser-access": "true",
+        },
         body: JSON.stringify({
           model: "claude-sonnet-4-20250514",
-          max_tokens: 1000,
+          max_tokens: 2000,
           messages: [{ role: "user", content: prompt }],
         }),
       });
@@ -243,6 +269,31 @@ Sois précis, factuel, et signale clairement quand une donnée est une estimatio
               <ul>
                 {result.risques.map((r, i) => <li key={i}>{r}</li>)}
               </ul>
+            </div>
+          )}
+
+          {result.alternatives?.length > 0 && (
+            <div className="alternatives-block">
+              <div className="synthese-label">Alternatives recommandées</div>
+              <div className="alt-grid">
+                {result.alternatives.map((alt, i) => (
+                  <div className="alt-card" key={i}>
+                    <div className="alt-top">
+                      <div>
+                        <div className="alt-name">{alt.name}</div>
+                        <span className="ticker-pill small">{alt.ticker}</span>
+                      </div>
+                      <div className="alt-score" style={{
+                        background: alt.score_ethique_estime >= 7 ? "#EAF3DE" : alt.score_ethique_estime >= 5 ? "#FAEEDA" : "#FCEBEB",
+                        color: alt.score_ethique_estime >= 7 ? "#3B6D11" : alt.score_ethique_estime >= 5 ? "#BA7517" : "#A32D2D"
+                      }}>
+                        {alt.score_ethique_estime?.toFixed(1)} éthique
+                      </div>
+                    </div>
+                    <p className="alt-raison">{alt.raison}</p>
+                  </div>
+                ))}
+              </div>
             </div>
           )}
 
