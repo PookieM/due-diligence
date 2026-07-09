@@ -133,21 +133,15 @@ ${isETF ? `    "ter": { "status": "string", "detail": "ex: 0.18% — faible" },
 Les alternatives doivent être dans le même univers (action→action, ETF→ETF), accessibles depuis un PEA ou CTO français, et genuinement plus alignées sur : pas de fossiles, pas d'armement, pas d'élevage industriel, pas de lobbying négatif. Sois précis, factuel, signale les estimations.`;
 
     try {
-      const apiKey = import.meta.env.VITE_ANTHROPIC_API_KEY;
-      const response = await fetch("https://api.anthropic.com/v1/messages", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-api-key": apiKey,
-          "anthropic-version": "2023-06-01",
-          "anthropic-dangerous-direct-browser-access": "true",
-        },
-        body: JSON.stringify({
-          model: "claude-sonnet-4-20250514",
-          max_tokens: 2000,
-          messages: [{ role: "user", content: prompt }],
-        }),
-      });
+      const response = await fetch("/api/analyze", {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({
+    model: "claude-sonnet-4-20250514",
+    max_tokens: 2000,
+    messages: [{ role: "user", content: prompt }],
+  }),
+});
 
       const data = await response.json();
       const text = data.content?.map(b => b.text || "").join("") || "";
